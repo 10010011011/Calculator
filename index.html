@@ -1,0 +1,738 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kitsune Handheld Suite</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Math.js for calculation mapping -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+  <!-- Chart.js for graphic coordinate drawing -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- KaTeX for Notebook-Style Math Notation -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts for Game styling -->
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-env: #0a0b0d;
+      --console-body: #1c1e22;
+      --screen-border: #2d3139;
+      --screen-bg: #0f1012;
+      --text-screen: #ffffff;
+      --text-hardware: #22d3ee; /* Neon cyan for ultra contrast on dark chassis */
+      --text-hardware-muted: #8090a0;
+      --accent-glow: #22d3ee;    /* Pastel Cyan */
+      --btn-bg: #2b2e33;
+      --btn-text: #ffffff;
+      --btn-op-bg: #1e2022;
+      --btn-op-text: #22d3ee;
+      --shadow-console: 0 25px 50px -12px rgba(0,0,0,0.8);
+      --shadow-inset: inset 2px 2px 6px rgba(0,0,0,0.65);
+      --shadow-button: inset 1px 1px 2px rgba(255,255,255,0.08), 3px 4px 6px rgba(0,0,0,0.5);
+      --shadow-button-active: inset 3px 3px 6px rgba(0,0,0,0.7);
+    }
+
+    .theme-cream {
+      --bg-env: #f3f0e4;
+      --console-body: #ebdcb9; /* Nostalgic Classic Game Boy Cream Beige */
+      --screen-border: #dac9a6;
+      --screen-bg: #faf8f2;
+      --text-screen: #1c1c1e;
+      --text-hardware: #475569; /* Rich slate text for cream body visibility */
+      --text-hardware-muted: #788596;
+      --accent-glow: #ea580c;   /* Pastel Saffron */
+      --btn-bg: #fdfbf7;
+      --btn-text: #1c1c1e;
+      --btn-op-bg: #dfd3b4;
+      --btn-op-text: #d97706;
+      --shadow-console: 0 25px 50px -12px rgba(120,110,90,0.45);
+      --shadow-inset: inset 2px 2px 5px rgba(0,0,0,0.12);
+      --shadow-button: inset 1px 1px 2px rgba(255,255,255,0.9), 3px 4px 6px rgba(160,150,130,0.3);
+      --shadow-button-active: inset 2px 2px 4px rgba(0,0,0,0.15);
+    }
+
+    body {
+      background-color: var(--bg-env);
+      color: var(--text-hardware);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .console-shell {
+      background-color: var(--console-body);
+      box-shadow: var(--shadow-console);
+      border: 4px solid rgba(255,255,255,0.02);
+      border-radius: 36px;
+      max-width: 440px;
+    }
+
+    .game-screen-area {
+      background-color: var(--screen-bg);
+      border: 8px solid var(--screen-border);
+      color: var(--text-screen);
+      box-shadow: var(--shadow-inset);
+      border-radius: 18px;
+    }
+
+    .tactile-btn {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      box-shadow: var(--shadow-button);
+      border-radius: 50%;
+      aspect-ratio: 1/1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      transition: all 0.05s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tactile-btn:active {
+      box-shadow: var(--shadow-button-active);
+      transform: scale(0.95);
+    }
+
+    .tactile-btn-op {
+      background: var(--btn-op-bg);
+      color: var(--btn-op-text);
+    }
+
+    .tactile-btn-action {
+      background: var(--accent-glow);
+      color: var(--bg-env);
+    }
+
+    .dpad-part {
+      background-color: #222426;
+      box-shadow: inset 1px 1px 2px rgba(255,255,255,0.1), 2px 3px 5px rgba(0,0,0,0.4);
+    }
+    .theme-cream .dpad-part {
+      background-color: #5c5a54;
+      box-shadow: inset 1px 1px 1px rgba(255,255,255,0.4), 2px 3px 5px rgba(0,0,0,0.2);
+    }
+
+    .notebook-render {
+      font-family: 'Courier Prime', monospace;
+    }
+
+    .app-input {
+      background: var(--screen-bg);
+      border: 1px solid var(--screen-border);
+      color: var(--text-screen);
+      border-radius: 8px;
+    }
+    .app-input:focus {
+      border-color: var(--accent-glow);
+      outline: none;
+    }
+
+    .animate-result {
+      animation: fadeSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+  <!-- MAIN HARDWARE CONSOLE FRAME -->
+  <div class="console-shell w-full p-5 flex flex-col justify-between border-t-2">
+    
+    <!-- Top System Bar -->
+    <div class="flex justify-between items-center px-2 mb-3 relative z-50">
+      <!-- Mode Selection Dropdown Button -->
+      <div class="relative">
+        <button onclick="toggleMenuDropdown()" id="menu-btn" class="text-sm font-bold tracking-wider flex items-center gap-1.5 transition-opacity" style="color: var(--text-hardware);">
+          <i class="fa-solid fa-bars-staggered text-sm"></i> 
+          <span id="current-mode-lbl" class="uppercase text-[11px] font-bold">Basic</span>
+        </button>
+        <div id="menu-dropdown" class="hidden absolute left-0 mt-2 w-48 rounded-lg bg-black/95 text-white border border-white/10 shadow-2xl py-1 z-[999]">
+          <button onclick="changeMode('basic')" class="w-full text-left px-4 py-2 hover:bg-white/10 text-xs">🔢 Basic Console</button>
+          <button onclick="changeMode('scientific')" class="w-full text-left px-4 py-2 hover:bg-white/10 text-xs">🔬 Scientific System</button>
+          <button onclick="changeMode('calculus')" class="w-full text-left px-4 py-2 hover:bg-white/10 text-xs">∫ Calculus Notebook</button>
+          <button onclick="changeMode('graph')" class="w-full text-left px-4 py-2 hover:bg-white/10 text-xs">📊 Graphic Curves</button>
+          <button onclick="changeMode('wavy')" class="w-full text-left px-4 py-2 hover:bg-white/10 text-xs">〰️ Wavy Curve Set</button>
+          <button onclick="changeMode('vectors')" class="w-full text-left px-4 py-2 hover:bg-white/10 text-xs">📐 Vector Engine</button>
+          <button onclick="changeMode('kinematics')" class="w-full text-left px-4 py-2 hover:bg-white/10 text-xs">🏃 Kinematics Suite</button>
+        </div>
+      </div>
+
+      <!-- Center Console Decorative Power Node -->
+      <div class="flex gap-1 items-center">
+        <div class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></div>
+        <span class="text-[8px] font-mono font-bold tracking-tighter" style="color: var(--text-hardware);">POWER</span>
+      </div>
+
+      <!-- Quick Theme Switch Toggle Icon -->
+      <button onclick="toggleAppTheme()" class="p-1 transition-opacity" style="color: var(--text-hardware);" aria-label="Toggle Palette">
+        <i id="theme-icon" class="fa-solid fa-sun text-sm"></i>
+      </button>
+    </div>
+
+    <!-- LCD DISPLAY BLOCK -->
+    <div class="game-screen-area p-3 mb-4 flex flex-col justify-between min-h-[175px]">
+      <div class="flex justify-between items-center text-[10px] font-mono opacity-80">
+        <div id="screen-expr-buffer" class="overflow-x-auto whitespace-nowrap max-w-[65%]"></div>
+        <!-- Angle mode layout indicator -->
+        <div id="screen-angle-mode" class="text-amber-500 px-1 font-bold text-[9px]">DEG</div>
+        <div id="screen-frac-buffer" class="text-right font-bold text-cyan-400"></div>
+      </div>
+      
+      <!-- Primary Output Readout -->
+      <div class="text-right text-4xl font-light tracking-tight overflow-x-auto whitespace-nowrap my-2" id="screen-primary-readout" style="font-family: 'Plus Jakarta Sans', sans-serif;">0</div>
+
+      <!-- NOTEBOOK CANVAS LAYOUT (KaTeX equations render beautifully here) -->
+      <div id="notebook-canvas-area" class="notebook-render border-t border-dashed border-neutral-700/40 mt-1 pt-2 text-xs overflow-y-auto max-h-36 hidden animate-result"></div>
+    </div>
+
+    <!-- DYNAMIC SPECIAL PANEL EXPANSIONS (Keypad replaces this space dynamically) -->
+    <div id="hardware-workspace-deck" class="mb-4 hidden">
+      
+      <!-- CALCULUS EXTENSION -->
+      <div id="deck-calculus" class="hidden space-y-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="calc-expr-in" value="x^2 + 3*x" placeholder="f(x)" class="p-2 app-input font-mono text-center text-xs">
+          <input type="text" id="calc-val-in" value="2" placeholder="x0 coordinate" class="p-2 app-input font-mono text-center text-xs">
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-[11px] font-semibold">
+          <button onclick="evalDerivative()" class="py-2 bg-black/25 rounded-lg border border-white/5 shadow-sm">Derivative</button>
+          <button onclick="evalIntegral()" class="py-2 bg-black/25 rounded-lg border border-white/5 shadow-sm">Integral</button>
+          <button onclick="evalTangentNormal()" class="py-2 bg-black/25 rounded-lg border border-white/5 shadow-sm">Tan/Normal</button>
+        </div>
+      </div>
+
+      <!-- GRAPH EXTENSION -->
+      <div id="deck-graph" class="hidden space-y-2 text-xs">
+        <div class="flex gap-4 justify-center text-[11px] mb-1">
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="grType" checked onclick="switchGraphMode('quad')"> Quadratic</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="grType" onclick="switchGraphMode('cust')"> Custom</label>
+        </div>
+        <div id="gr-quad-inputs" class="grid grid-cols-3 gap-1.5">
+          <input type="number" id="gr-in-a" value="1" placeholder="a" oninput="runPlotting()" class="p-1.5 app-input text-center font-mono">
+          <input type="number" id="gr-in-b" value="0" placeholder="b" oninput="runPlotting()" class="p-1.5 app-input text-center font-mono">
+          <input type="number" id="gr-in-c" value="0" placeholder="c" oninput="runPlotting()" class="p-1.5 app-input text-center font-mono">
+        </div>
+        <div id="gr-cust-inputs" class="hidden">
+          <input type="text" id="gr-in-fx" value="sin(x)" oninput="runPlotting()" class="w-full p-1.5 app-input font-mono text-center text-xs">
+        </div>
+        <div class="w-full h-28 relative bg-black/10 rounded border border-white/5 overflow-hidden">
+          <canvas id="chartCanvasElement"></canvas>
+        </div>
+      </div>
+
+      <!-- WAVY CURVE EXTENSION -->
+      <div id="deck-wavy" class="hidden space-y-2 text-xs">
+        <div class="grid grid-cols-2 gap-1.5">
+          <input type="text" id="wv-in-n" value="(x-1)^2 * (x-3)" placeholder="Numerator" class="p-2 app-input font-mono text-center text-xs">
+          <input type="text" id="wv-in-d" value="(x+2)" placeholder="Denominator" class="p-2 app-input font-mono text-center text-xs">
+        </div>
+        <div class="flex gap-1 text-[11px] font-bold">
+          <button onclick="setWavySignChar('>')" id="wvs-gt" class="flex-1 py-1 bg-black/10 rounded">&gt;</button>
+          <button onclick="setWavySignChar('<')" id="wvs-lt" class="flex-1 py-1 bg-black/10 rounded">&lt;</button>
+          <button onclick="setWavySignChar('≥')" id="wvs-ge" class="flex-1 py-1 bg-black/30 rounded text-cyan-400">≥</button>
+          <button onclick="setWavySignChar('≤')" id="wvs-le" class="flex-1 py-1 bg-black/10 rounded">≤</button>
+        </div>
+        <div class="w-full h-14 bg-black/20 rounded overflow-hidden">
+          <svg id="wavy-vector-svg" class="w-full h-full" viewBox="0 0 400 60" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <!-- VECTORS EXTENSION -->
+      <div id="deck-vectors" class="hidden space-y-1.5 text-xs">
+        <div class="flex justify-between items-center text-[10px]">
+          <span class="opacity-60">Vector Elements (x, y, z):</span>
+          <div class="flex gap-2">
+            <button onclick="setVectorDim('2d')" id="vdm-2d" class="font-bold">2D</button>
+            <button onclick="setVectorDim('3d')" id="vdim-3d" class="font-bold text-cyan-400">3D</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 items-center font-mono">
+          <span>A:</span>
+          <input type="number" id="v3-ax" value="2" class="p-1 app-input text-center text-xs">
+          <input type="number" id="v3-ay" value="3" class="p-1 app-input text-center text-xs">
+          <input type="number" id="v3-az" value="-1" class="p-1 app-input text-center text-xs vec3d-cell">
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 items-center font-mono">
+          <span>B:</span>
+          <input type="number" id="v3-bx" value="1" class="p-1 app-input text-center text-xs">
+          <input type="number" id="v3-by" value="0" class="p-1 app-input text-center text-xs">
+          <input type="number" id="v3-bz" value="4" class="p-1 app-input text-center text-xs vec3d-cell">
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 items-center font-mono vec3d-cell">
+          <span>C:</span>
+          <input type="number" id="v3-cx" value="3" class="p-1 app-input text-center text-xs">
+          <input type="number" id="v3-cy" value="1" class="p-1 app-input text-center text-xs">
+          <input type="number" id="v3-cz" value="2" class="p-1 app-input text-center text-xs">
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-[10px] font-bold pt-0.5">
+          <button onclick="computeVectors('add')" class="py-1 bg-black/20 rounded-lg">A+B</button>
+          <button onclick="computeVectors('dot')" class="py-1 bg-black/20 rounded-lg">A·B</button>
+          <button onclick="computeVectors('cross')" class="py-1 bg-black/20 rounded-lg vec3d-cell">A×B</button>
+          <button onclick="computeVectors('stp')" class="py-1 bg-black/20 rounded-lg vec3d-cell">[ABC]</button>
+        </div>
+      </div>
+
+      <!-- KINEMATICS EXTENSION -->
+      <div id="deck-kinematics" class="hidden space-y-1.5 text-xs">
+        <div class="flex gap-3 text-[11px] border-b border-white/5 pb-1 font-bold">
+          <button onclick="shiftKinSubPane('suvat')" id="ksb-suvat" class="text-cyan-400">SUVAT</button>
+          <button onclick="shiftKinSubPane('calc')" id="ksb-calc" class="opacity-60">Calculus</button>
+          <button onclick="shiftKinSubPane('proj')" id="ksb-proj" class="opacity-60">Projectile</button>
+        </div>
+        <!-- SUVAT -->
+        <div id="kp-suvat" class="grid grid-cols-5 gap-1 font-mono text-[9px] text-center">
+          <div><label class="opacity-50">u</label><input type="number" id="sv-u" class="w-full p-1 app-input text-center"></div>
+          <div><label class="opacity-50">v</label><input type="number" id="sv-v" class="w-full p-1 app-input text-center"></div>
+          <div><label class="opacity-50">a</label><input type="number" id="sv-a" class="w-full p-1 app-input text-center"></div>
+          <div><label class="opacity-50">s</label><input type="number" id="sv-s" class="w-full p-1 app-input text-center"></div>
+          <div><label class="opacity-50">t</label><input type="number" id="sv-t" class="w-full p-1 app-input text-center"></div>
+          <button onclick="runSuvatEngine()" class="col-span-5 mt-1.5 py-1.5 bg-black/20 rounded text-xs font-bold text-cyan-400">Solve Components</button>
+        </div>
+        <!-- Calculus -->
+        <div id="kp-calc" class="hidden flex gap-1 items-center">
+          <input type="text" id="kcl-f" value="3*t^2" class="w-1/2 p-1.5 app-input font-mono text-center">
+          <select id="kcl-type" class="w-1/4 p-1.5 app-input text-center text-[11px]">
+            <option value="a">a(t)</option>
+            <option value="v">v(t)</option>
+            <option value="s">s(t)</option>
+          </select>
+          <button onclick="runKinematicsCalculus()" class="w-1/4 py-1.5 bg-black/20 rounded-lg font-bold text-[11px]">Compute</button>
+        </div>
+        <!-- Projectile -->
+        <div id="kp-proj" class="hidden flex gap-2">
+          <input type="number" id="kpj-u" value="20" placeholder="u" class="w-1/3 p-1.5 app-input text-center font-mono">
+          <input type="number" id="kpj-th" value="30" placeholder="deg" class="w-1/3 p-1.5 app-input text-center font-mono">
+          <button onclick="runProjectileSolver()" class="w-1/3 py-1.5 bg-black/20 rounded-lg font-bold">Analyze</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- LOWER HARDWARE KEYBOARD PANEL -->
+    <div id="hardware-keyboard-deck" class="space-y-3.5">
+      <div class="grid grid-cols-4 gap-3.5 text-lg">
+        <!-- Row 1 -->
+        <button onclick="inputKey('C')" class="tactile-btn tactile-btn-op font-bold text-red-400">C</button>
+        <button onclick="inputKey('±')" class="tactile-btn tactile-btn-op font-semibold">±</button>
+        <button onclick="toggleDisplayFraction()" class="tactile-btn tactile-btn-op text-xs font-bold text-cyan-400 flex flex-col justify-center items-center gap-0.5">
+          <span>a/b</span><span class="text-[8px] opacity-50">Frac</span>
+        </button>
+        <button onclick="inputKey('÷')" class="tactile-btn tactile-btn-op text-xl font-bold">÷</button>
+        
+        <!-- Row 2 -->
+        <button onclick="inputKey('7')" class="tactile-btn">7</button>
+        <button onclick="inputKey('8')" class="tactile-btn">8</button>
+        <button onclick="inputKey('9')" class="tactile-btn">9</button>
+        <button onclick="inputKey('×')" class="tactile-btn tactile-btn-op text-xl font-bold">×</button>
+        
+        <!-- Row 3 -->
+        <button onclick="inputKey('4')" class="tactile-btn">4</button>
+        <button onclick="inputKey('5')" class="tactile-btn">5</button>
+        <button onclick="inputKey('6')" class="tactile-btn">6</button>
+        <button onclick="inputKey('-')" class="tactile-btn tactile-btn-op text-xl font-bold">−</button>
+        
+        <!-- Row 4 -->
+        <button onclick="inputKey('1')" class="tactile-btn">1</button>
+        <button onclick="inputKey('2')" class="tactile-btn">2</button>
+        <button onclick="inputKey('3')" class="tactile-btn">3</button>
+        <button onclick="inputKey('+')" class="tactile-btn tactile-btn-op text-xl font-bold">+</button>
+        
+        <!-- Row 5 -->
+        <button onclick="inputKey('0')" class="tactile-btn">0</button>
+        <button onclick="inputKey('.')" class="tactile-btn">.</button>
+        <button onclick="inputKey('⌫')" class="tactile-btn text-base opacity-75"><i class="fa-solid fa-delete-left"></i></button>
+        <button onclick="inputKey('=')" class="tactile-btn tactile-btn-action text-xl font-bold">=</button>
+      </div>
+    </div>
+
+    <!-- SKEUOMORPHIC ACCESSORIES CHASSIS SECTION -->
+    <div class="flex justify-between items-end mt-4 pt-2 relative">
+      
+      <!-- Left side: Mechanical Directional D-Pad -->
+      <div class="relative w-20 h-20">
+        <div class="absolute top-7 left-0 w-20 h-6 dpad-part rounded-sm"></div>
+        <div class="absolute top-0 left-7 w-6 h-20 dpad-part rounded-sm"></div>
+        <!-- Directional targets mapping -->
+        <button onclick="shiftModeDpad(-1)" class="absolute top-7 left-0 w-6 h-6 active:bg-black/40 z-10" title="Prev Mode"></button>
+        <button onclick="shiftModeDpad(1)" class="absolute top-7 right-0 w-6 h-6 active:bg-black/40 z-10" title="Next Mode"></button>
+        <div class="absolute top-7 left-7 w-6 h-6 bg-[#1b1c1e] rounded-full opacity-40"></div>
+      </div>
+
+      <!-- CENTER EMBEDDED BRANDING: Subtle low-contrast typography watermark -->
+      <div class="absolute left-1/2 -translate-x-1/2 bottom-3 font-sans text-[11px] font-bold uppercase tracking-[0.45em] pointer-events-none select-none" 
+           style="color: var(--text-hardware); opacity: 0.15;">
+        Kitsune
+      </div>
+
+      <!-- Right side: Select & Start control triggers -->
+      <div class="flex gap-4 text-[9px] font-mono font-bold text-center mb-1" style="color: var(--text-hardware);">
+        <button onclick="handleSelectHardwareButton()" class="focus:outline-none group">
+          <div class="w-10 h-3 bg-neutral-600 rounded-full rotate-[-12deg] mx-auto shadow-md transition-transform group-active:scale-95"></div>
+          <span class="block mt-1">SELECT</span>
+        </button>
+        <button onclick="handleStartHardwareButton()" class="focus:outline-none group">
+          <div class="w-10 h-3 bg-neutral-600 rounded-full rotate-[-12deg] mx-auto shadow-md transition-transform group-active:scale-95"></div>
+          <span class="block mt-1">START</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let appMode = 'basic';
+    let themeType = 'dark';
+    let exprBuffer = '';
+    let primaryReadout = '0';
+    let fractionModeActive = false;
+    let fallbackDecimalStr = '0';
+    let lineChartObj = null;
+    let selectedWavySign = '≥';
+    let activeVecDim = '3d';
+    let trigAngleMode = 'deg';
+
+    function toggleMenuDropdown() {
+      document.getElementById('menu-dropdown').classList.toggle('hidden');
+    }
+
+    window.addEventListener('click', function(e) {
+      const drop = document.getElementById('menu-dropdown');
+      const trigger = document.getElementById('menu-btn');
+      if (!drop.classList.contains('hidden') && !trigger.contains(e.target) && !drop.contains(e.target)) {
+        drop.classList.add('hidden');
+      }
+    });
+
+    function changeMode(mode) {
+      appMode = mode;
+      document.getElementById('menu-dropdown').classList.add('hidden');
+      document.getElementById('current-mode-lbl').innerText = mode;
+
+      const deck = document.getElementById('hardware-workspace-deck');
+      const keyboard = document.getElementById('hardware-keyboard-deck');
+      const notebook = document.getElementById('notebook-canvas-area');
+      const lists = ['calculus', 'graph', 'wavy', 'vectors', 'kinematics'];
+
+      lists.forEach(id => document.getElementById(`deck-${id}`).classList.add('hidden'));
+      notebook.classList.add('hidden');
+
+      if (mode === 'basic' || mode === 'scientific') {
+        deck.classList.add('hidden');
+        keyboard.classList.remove('hidden');
+      } else {
+        deck.classList.remove('hidden');
+        keyboard.classList.add('hidden');
+        notebook.classList.remove('hidden');
+        document.getElementById(`deck-${mode}`).classList.remove('hidden');
+      }
+
+      if (mode === 'graph') setTimeout(runPlotting, 40);
+      if (mode === 'wavy') solveWavy();
+      if (mode === 'vectors') updateVectorDimUI();
+    }
+
+    function shiftModeDpad(dir) {
+      const order = ['basic', 'scientific', 'calculus', 'graph', 'wavy', 'vectors', 'kinematics'];
+      let idx = order.indexOf(appMode) + dir;
+      if (idx < 0) idx = order.length - 1;
+      if (idx >= order.length) idx = 0;
+      changeMode(order[idx]);
+    }
+
+    function toggleAppTheme() {
+      themeType = themeType === 'dark' ? 'light' : 'dark';
+      document.body.className = themeType === 'light' ? 'theme-cream flex items-center justify-center p-3' : 'flex items-center justify-center p-3';
+      document.getElementById('theme-icon').className = themeType === 'light' ? 'fa-solid fa-moon text-xs' : 'fa-solid fa-sun text-xs';
+      if (appMode === 'graph') runPlotting();
+    }
+
+    // Hardware Option Actions Mapping
+    function handleSelectHardwareButton() {
+      trigAngleMode = trigAngleMode === 'deg' ? 'rad' : 'deg';
+      document.getElementById('screen-angle-mode').innerText = trigAngleMode.toUpperCase();
+      printNotebookMath(`\\text{Universal Angle Mode Flipped } \\rightarrow \\mathbf{${trigAngleMode.toUpperCase()}}`);
+    }
+
+    function handleStartHardwareButton() {
+      if (appMode === 'calculus') evalDerivative();
+      else if (appMode === 'graph') runPlotting();
+      else if (appMode === 'wavy') solveWavy();
+      else if (appMode === 'vectors') computeVectors('add');
+      else if (appMode === 'kinematics') runSuvatEngine();
+      else {
+        let calcStr = exprBuffer.replace(/×/g,'*').replace(/÷/g,'/');
+        if(!calcStr) return;
+        let res = math.evaluate(calcStr);
+        primaryReadout = String(parseFloat(res.toFixed(8)));
+        document.getElementById('screen-primary-readout').innerText = primaryReadout;
+        syncCornerFraction(res);
+      }
+    }
+
+    function parseToFractionForm(val) {
+      if (isNaN(val) || !isFinite(val)) return null;
+      let s = val < 0 ? '-' : '';
+      let abs = Math.abs(val);
+      let w = Math.floor(abs);
+      let f = abs - w;
+      if (f < 1e-9) return s + w;
+
+      let bn = 0, bd = 1, minErr = Infinity;
+      for (let d = 1; d <= 4000; d++) {
+        let n = Math.round(f * d);
+        let err = Math.abs(f - n/d);
+        if (err < minErr) { minErr = err; bn = n; bd = d; if (err < 1e-10) break; }
+      }
+      return `${s}${w * bd + bn}/${bd}`;
+    }
+
+    function toggleDisplayFraction() {
+      let numeric = parseFloat(primaryReadout);
+      if (isNaN(numeric)) return;
+
+      if (!fractionModeActive) {
+        fallbackDecimalStr = primaryReadout;
+        let mapped = parseToFractionForm(numeric);
+        if (mapped) { primaryReadout = mapped; fractionModeActive = true; }
+      } else {
+        primaryReadout = fallbackDecimalStr;
+        fractionModeActive = false;
+      }
+      document.getElementById('screen-primary-readout').innerText = primaryReadout;
+    }
+
+    document.getElementById('screen-primary-readout').addEventListener('click', toggleDisplayFraction);
+
+    function syncCornerFraction(val) {
+      let mapped = parseToFractionForm(val);
+      document.getElementById('screen-frac-buffer').innerText = mapped ? mapped : '';
+    }
+
+    function inputKey(k) {
+      try {
+        if (k === 'C') { primaryReadout = '0'; exprBuffer = ''; document.getElementById('screen-frac-buffer').innerText = ''; }
+        else if (k === '⌫') { primaryReadout = primaryReadout.length > 1 ? primaryReadout.slice(0,-1) : '0'; exprBuffer = exprBuffer.length > 1 ? exprBuffer.slice(0,-1) : ''; }
+        else if (k === '=') {
+          let calcStr = exprBuffer.replace(/×/g,'*').replace(/÷/g,'/');
+          let res = math.evaluate(calcStr || primaryReadout);
+          primaryReadout = String(parseFloat(res.toFixed(8)));
+          exprBuffer = primaryReadout;
+          syncCornerFraction(res);
+        }
+        else if (k === '±') { primaryReadout = String(-parseFloat(primaryReadout)); exprBuffer = primaryReadout; }
+        else if (k === '%') { primaryReadout = String(parseFloat(primaryReadout)/100); exprBuffer = primaryReadout; }
+        else {
+          primaryReadout = primaryReadout === '0' && k !== '.' ? k : primaryReadout + k;
+          exprBuffer = exprBuffer === '0' && k !== '.' ? k : exprBuffer + k;
+        }
+      } catch { primaryReadout = 'Error'; }
+      document.getElementById('screen-primary-readout').innerText = primaryReadout;
+      document.getElementById('screen-expr-buffer').innerText = exprBuffer;
+      fractionModeActive = false;
+    }
+
+    function printNotebookMath(texString) {
+      const area = document.getElementById('notebook-canvas-area');
+      katex.render(texString, area, { throwOnError: false, displayMode: true });
+    }
+
+    function evalDerivative() {
+      try {
+        let f = document.getElementById('calc-expr-in').value;
+        let derivation = math.derivative(f, 'x').toString();
+        printNotebookMath(`\\frac{d}{dx}\\left[${f}\\right] = ${derivation}`);
+      } catch { printNotebookMath(`\\text{Derivative Parse Error}`); }
+    }
+
+    function evalIntegral() {
+      let f = document.getElementById('calc-expr-in').value.trim().replace(/\s+/g,'');
+      let tex = `\\int (${f}) \\, dx = `;
+      if (f === 'x') tex += `\\frac{x^2}{2} + C`;
+      else if (f === 'x^2') tex += `\\frac{x^3}{3} + C`;
+      else if (f === 'sin(x)') tex += `-\\cos(x) + C`;
+      else if (f === 'cos(x)') tex += `\\sin(x) + C`;
+      else tex += `\\text{Simple Polynomial Format Form Only}`;
+      printNotebookMath(tex);
+    }
+
+    function evalTangentNormal() {
+      try {
+        let f = document.getElementById('calc-expr-in').value;
+        let x0 = parseFloat(document.getElementById('calc-val-in').value) || 0;
+        let node = math.parse(f), y0 = node.evaluate({x: x0});
+        let mt = math.derivative(node, 'x').evaluate({x: x0});
+        let mnStr = Math.abs(mt) < 1e-7 ? '\\infty' : (-1/mt).toFixed(2);
+        printNotebookMath(`\\text{Curve Point: } (${x0}, ${y0.toFixed(1)}) \\\\ m_{Tan} = ${mt.toFixed(2)}, \\, m_{Norm} = ${mnStr}`);
+      } catch { printNotebookMath(`\\text{Evaluation Limit}`); }
+    }
+
+    let internalGraphType = 'quad';
+    function switchGraphMode(t) {
+      internalGraphType = t;
+      document.getElementById('gr-quad-inputs').classList.toggle('hidden', t !== 'quad');
+      document.getElementById('gr-cust-inputs').classList.toggle('hidden', t !== 'cust');
+      runPlotting();
+    }
+
+    function runPlotting() {
+      let xVals = [], yVals = [];
+      if (internalGraphType === 'quad') {
+        let a = parseFloat(document.getElementById('gr-in-a').value)||0;
+        let b = parseFloat(document.getElementById('gr-in-b').value)||0;
+        let c = parseFloat(document.getElementById('gr-in-c').value)||0;
+        for (let x=-4; x<=4; x+=0.5) { xVals.push(x.toFixed(1)); yVals.push(a*x*x + b*x + c); }
+        let h = -b/(2*a), k = a*h*h+b*h+c;
+        printNotebookMath(`\\text{Vertex } (h,k) = (${h.toFixed(1)}, ${k.toFixed(1)})`);
+      } else {
+        let f = document.getElementById('gr-in-fx').value || 'x';
+        for (let x=-4; x<=4; x+=0.5) { xVals.push(x.toFixed(1)); try { yVals.push(math.evaluate(f, {x})); } catch { yVals.push(null); } }
+        printNotebookMath(`\\text{Graphing Function } f(x) = ${f}`);
+      }
+
+      const ctx = document.getElementById('chartCanvasElement').getContext('2d');
+      if (lineChartObj) lineChartObj.destroy();
+      let gridColor = themeType === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+      lineChartObj = new Chart(ctx, {
+        type: 'line',
+        data: { labels: xVals, datasets: [{ data: yVals, borderColor: '#3b82f6', borderWidth: 2, fill: false, pointRadius: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: {display:false} }, scales: { x:{grid:{color:gridColor}}, y:{grid:{color:gridColor}} } }
+      });
+    }
+
+    function setWavySignChar(sign) {
+      selectedWavySign = sign;
+      ['gt','lt','ge','le'].forEach(id => {
+        let el = document.getElementById(`wvs-${id}`);
+        if (el) el.classList.toggle('text-cyan-400', el.innerText === sign);
+      });
+      solveWavy();
+    }
+
+    function extractWavyFactors(str) {
+      let f = [], re = /\(x([+-])(\d+(?:\.\d+)?)\)/g, m;
+      while ((m = re.exec(str.replace(/\s+/g,'')))) {
+        f.push(m[1] === '-' ? parseFloat(m[2]) : -parseFloat(m[2]));
+      }
+      return f;
+    }
+
+    function solveWavy() {
+      let numVals = extractWavyFactors(document.getElementById('wv-in-n').value);
+      let denVals = extractWavyFactors(document.getElementById('wv-in-d').value);
+      let unified = [...new Set([...numVals, ...denVals])].sort((a,b)=>a-b);
+      
+      if (!unified.length) { printNotebookMath(`\\text{Format structure missing. Ex: (x-1)}`); return; }
+      printNotebookMath(`\\text{Critical Intersections: } x \\in \\left\\{ ${unified.join(', ')} \\right\\}`);
+      drawWavyGraphicsSVG(unified);
+    }
+
+    function drawWavyGraphicsSVG(vals) {
+      let svg = document.getElementById('wavy-vector-svg'); svg.innerHTML = '';
+      let w = 400, h = 60, cy = h/2;
+      let baseline = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      baseline.setAttribute("x1", "10"); baseline.setAttribute("y1", String(cy)); baseline.setAttribute("x2", String(w-10)); baseline.setAttribute("y2", String(cy));
+      baseline.setAttribute("stroke", "#555"); baseline.setAttribute("stroke-dasharray", "2");
+      svg.appendChild(baseline);
+
+      let pad = 40, pw = w - 2*pad;
+      vals.forEach(v => {
+        let cx = vals.length === 1 ? w/2 : pad + ((v - vals[0]) / (vals[vals.length-1] - vals[0])) * pw;
+        let dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("cx", String(cx)); dot.setAttribute("cy", String(cy)); dot.setAttribute("r", "3.5");
+        dot.setAttribute("fill", "#10b981");
+        svg.appendChild(dot);
+      });
+    }
+
+    function setVectorDim(d) {
+      activeVecDim = d;
+      document.getElementById('vdim-2d').classList.toggle('text-cyan-400', d==='2d');
+      document.getElementById('vdim-3d').classList.toggle('text-cyan-400', d==='3d');
+      document.querySelectorAll('.vec3d-cell').forEach(el => el.style.display = d==='2d' ? 'none' : 'table-row');
+    }
+
+    function updateVectorDimUI() {
+      setVectorDim(activeVecDim);
+    }
+
+    function fetchVector(p) {
+      return {
+        x: parseFloat(document.getElementById(p+'x').value)||0,
+        y: parseFloat(document.getElementById(p+'y').value)||0,
+        z: activeVecDim === '3d' ? (parseFloat(document.getElementById(p+'z').value)||0) : 0
+      };
+    }
+
+    function computeVectors(op) {
+      let a = fetchVector('v3-a'), b = fetchVector('v3-b'), c = fetchVector('v3-c');
+      if (op === 'add') printNotebookMath(`\\vec{A} + \\vec{B} = (${a.x+b.x})\\hat{i} + (${a.y+b.y})\\hat{j} + (${a.z+b.z})\\hat{k}`);
+      if (op === 'dot') printNotebookMath(`\\vec{A} \\cdot \\vec{B} = ${a.x*b.x + a.y*b.y + a.z*b.z}`);
+      if (op === 'cross') {
+        let rx = a.y*b.z - a.z*b.y, ry = a.z*b.x - a.x*b.z, rz = a.x*b.y - a.y*b.x;
+        printNotebookMath(`\\vec{A} \\times \\vec{B} = (${rx})\\hat{i} + (${ry})\\hat{j} + (${rz})\\hat{k}`);
+      }
+      if (op === 'stp') {
+        let triple = a.x*(b.y*c.z - b.z*c.y) - a.y*(b.x*c.z - b.z*c.x) + a.z*(b.x*c.y - b.y*c.x);
+        printNotebookMath(`\\left[ \\vec{A} \\; \\vec{B} \\; \\vec{C} \\right] = ${triple}`);
+      }
+    }
+
+    function shiftKinSubPane(p) {
+      ['suvat','calc','proj'].forEach(id => {
+        document.getElementById(`kp-${id}`).classList.toggle('hidden', id !== p);
+        document.getElementById(`ksb-${id}`).classList.toggle('text-cyan-400', id === p);
+      });
+    }
+
+    function runSuvatEngine() {
+      let u = document.getElementById('sv-u').value === '' ? null : parseFloat(document.getElementById('sv-u').value);
+      let v = document.getElementById('sv-v').value === '' ? null : parseFloat(document.getElementById('sv-v').value);
+      let a = document.getElementById('sv-a').value === '' ? null : parseFloat(document.getElementById('sv-a').value);
+      let s = document.getElementById('sv-s').value === '' ? null : parseFloat(document.getElementById('sv-s').value);
+      let t = document.getElementById('sv-t').value === '' ? null : parseFloat(document.getElementById('sv-t').value);
+
+      for (let i = 0; i < 6; i++) {
+        if (v === null && u !== null && a !== null && t !== null) v = u + a * t;
+        if (u === null && v !== null && a !== null && t !== null) u = v - a * t;
+        if (s === null && u !== null && v !== null && t !== null) s = 0.5 * (u + v) * t;
+      }
+      printNotebookMath(`u=${u?.toFixed(1)}, \\; v=${v?.toFixed(1)}, \\; a=${a?.toFixed(1)}, \\; s=${s?.toFixed(1)}`);
+    }
+
+    function runKinematicsCalculus() {
+      try {
+        let f = document.getElementById('kcl-f').value, type = document.getElementById('kcl-type').value;
+        if (type === 's') {
+          let v = math.derivative(f, 't').toString();
+          printNotebookMath(`v(t) = \\frac{ds}{dt} = ${v}`);
+        } else {
+          printNotebookMath(`\\text{Polynomial entries supported via standard tags}`);
+        }
+      } catch { printNotebookMath(`\\text{Calculus Error}`); }
+    }
+
+    function runProjectileSolver() {
+      let u = parseFloat(document.getElementById('kpj-u').value)||0;
+      let th = (parseFloat(document.getElementById('kpj-th').value)||0)*Math.PI/180;
+      let r = (u*u*Math.sin(2*th))/9.8;
+      printNotebookMath(`\\text{Trajectory Range } R = ${r.toFixed(2)} \\text{ m}`);
+    }
+
+    window.onload = function() { changeMode('basic'); };
+  </script>
+</body>
+</html>
+
